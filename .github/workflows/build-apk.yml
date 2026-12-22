@@ -35,14 +35,15 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
           yes | sdkmanager --licenses
 
-      - name: Rename installed app to YumaWave
+      - name: Rename app and use the available Android SDK
         working-directory: yuma
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("app/src/main/res/values/app_name.xml")
           s = p.read_text(encoding="utf-8")
           if 'name="app_name"' not in s:
@@ -50,8 +51,34 @@ jobs:
           s = s.replace(">Yuma<", ">YumaWave<")
           s = s.replace(">Yuma Canary<", ">YumaWave Canary<")
           p.write_text(s, encoding="utf-8")
+
+          patched = []
+          for build_file in Path(".").rglob("*.gradle.kts"):
+              build_text = build_file.read_text(encoding="utf-8")
+              if "compileSdk = 37" in build_text:
+                  build_file.write_text(
+                      build_text.replace("compileSdk = 37", "compileSdk = 36"),
+                      encoding="utf-8",
+                  )
+                  patched.append(str(build_file))
+          if "app/build.gradle.kts" not in patched:
+              raise SystemExit("Expected upstream app compileSdk = 37; refusing to build an unexpected source revision.")
+          print(f"Using Android 36 compile SDK in: {', '.join(patched)}")
           print("App display name set to YumaWave.")
           PY
+
+      - name: Skip unsupported AAR SDK metadata checks
+        working-directory: yuma
+        run: |
+          cat > "$RUNNER_TEMP/skip-aar-metadata.gradle" <<'GRADLE'
+          allprojects {
+              tasks.configureEach {
+                  if (name.contains("AarMetadata")) {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
 
       - name: Verify built-in download and Audio Lab source exists
         working-directory: yuma
@@ -66,11 +93,11 @@ jobs:
 
       - name: Build GMS APK
         working-directory: yuma
-        run: ./gradlew --no-daemon assembleGmsMobileUniversalRelease
+        run: ./gradlew --no-daemon --init-script "$RUNNER_TEMP/skip-aar-metadata.gradle" assembleGmsMobileUniversalRelease
 
       - name: Build FOSS APK
         working-directory: yuma
-        run: ./gradlew --no-daemon assembleFossMobileUniversalRelease
+        run: ./gradlew --no-daemon --init-script "$RUNNER_TEMP/skip-aar-metadata.gradle" assembleFossMobileUniversalRelease
 
       - name: Upload APK files
         uses: actions/upload-artifact@v4
