@@ -56,6 +56,10 @@ jobs:
           build_text = build_text.replace("compileSdk = 37", "compileSdk = 36")
           build_text = build_text.replace("targetSdk = 37", "targetSdk = 36")
           build.write_text(build_text, encoding="utf-8")
+          properties = Path("gradle.properties")
+          properties_text = properties.read_text(encoding="utf-8")
+          properties_text += "\nandroid.suppressUnsupportedCompileSdk=36\n"
+          properties.write_text(properties_text, encoding="utf-8")
           print("App display name set to YumaWave.")
           PY
 
