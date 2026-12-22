@@ -52,6 +52,20 @@ jobs:
           s = s.replace(">Yuma Canary<", ">YumaWave Canary<")
           p.write_text(s, encoding="utf-8")
 
+          app_build = Path("app/build.gradle.kts")
+          app_build_text = app_build.read_text(encoding="utf-8")
+          upstream_application_id = 'applicationId = "re.muwmix.yumaplayer"'
+          if upstream_application_id not in app_build_text:
+              raise SystemExit("Expected upstream YumaPlayer applicationId; refusing to alter an unexpected build.")
+          app_build.write_text(
+              app_build_text.replace(
+                  upstream_application_id,
+                  'applicationId = "re.muwmix.yumawave"',
+                  1,
+              ),
+              encoding="utf-8",
+          )
+
           patched = []
           for build_file in Path(".").rglob("*.gradle.kts"):
               build_text = build_file.read_text(encoding="utf-8")
@@ -110,6 +124,17 @@ jobs:
       - name: Build FOSS APK
         working-directory: yuma
         run: ./gradlew --no-daemon --init-script "$RUNNER_TEMP/skip-aar-metadata.gradle" assembleFossMobileUniversalRelease
+
+      - name: Verify APK package IDs and signatures
+        working-directory: yuma
+        run: |
+          for apk in \
+            app/build/outputs/apk/gmsMobileUniversal/release/*.apk \
+            app/build/outputs/apk/fossMobileUniversal/release/*.apk; do
+            package="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+            test "$package" = "re.muwmix.yumawave"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          done
 
       - name: Upload APK files
         uses: actions/upload-artifact@v4
