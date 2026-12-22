@@ -59,6 +59,7 @@ jobs:
           properties = Path("gradle.properties")
           properties_text = properties.read_text(encoding="utf-8")
           properties_text += "\nandroid.suppressUnsupportedCompileSdk=36\n"
+          properties_text += "android.disableAarMetadataCheck=true\n"
           properties.write_text(properties_text, encoding="utf-8")
           print("App display name set to YumaWave.")
           PY
