@@ -116,7 +116,7 @@ jobs:
         with:
           name: YumaWave-APKs
           path: |
-            yuma/app/build/outputs/apk/gms/release/*.apk
-            yuma/app/build/outputs/apk/foss/release/*.apk
+            yuma/app/build/outputs/apk/gmsMobileUniversal/release/*.apk
+            yuma/app/build/outputs/apk/fossMobileUniversal/release/*.apk
           if-no-files-found: error
           retention-days: 14
