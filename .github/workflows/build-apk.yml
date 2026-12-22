@@ -73,6 +73,41 @@ jobs:
               path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
           replace_once(
+              Path("app/src/main/kotlin/re/muwmix/yuma/spotify/library/SpotifyPlaylistsRepository.kt"),
+              "                val cached = cacheStore.loadPlaylists()\n",
+              "                val cached = cacheStore.loadPlaylists().distinctBy(SpotifyPlaylist::id)\n",
+          )
+          replace_once(
+              Path("app/src/main/kotlin/re/muwmix/yuma/spotify/library/SpotifyPlaylistsRepository.kt"),
+              "            return playlists\n        }\n\n        internal suspend fun playlistTrackCount",
+              "            return playlists.distinctBy(SpotifyPlaylist::id)\n        }\n\n        internal suspend fun playlistTrackCount",
+          )
+          replace_once(
+              Path("app/src/test/kotlin/re/muwmix/yuma/spotify/library/SpotifyPlaylistsRepositoryTest.kt"),
+              "import re.muwmix.yuma.spotify.models.SpotifyPlaylistTrack\n",
+              "import re.muwmix.yuma.spotify.models.SpotifyPlaylist\n"
+              "import re.muwmix.yuma.spotify.models.SpotifyPlaylistTrack\n",
+          )
+          replace_once(
+              Path("app/src/test/kotlin/re/muwmix/yuma/spotify/library/SpotifyPlaylistsRepositoryTest.kt"),
+              "    @Test\n    fun localTracksAreLeftOut() =",
+              "    @Test\n"
+              "    fun duplicatePlaylistsAreReturnedOnlyOnce() =\n"
+              "        runBlocking {\n"
+              "            val playlist = SpotifyPlaylist(id = \"duplicate-id\", name = \"Playlist\")\n"
+              "            coEvery { Spotify.myPlaylists(any(), any()) } returns\n"
+              "                Result.success(SpotifyPaging(items = listOf(playlist, playlist.copy(name = \"Duplicate\")), total = 2))\n"
+              "\n"
+              "            val loaded = repository.fetchAllPlaylists(fillMissingCounts = false)\n"
+              "\n"
+              "            assertEquals(listOf(\"duplicate-id\"), loaded.map { it.id })\n"
+              "        }\n"
+              "\n"
+              "    @Test\n"
+              "    fun localTracksAreLeftOut() =",
+          )
+
+          replace_once(
               Path("designsystem/src/main/kotlin/re/muwmix/yuma/constants/LibraryFilter.kt"),
               "    PLAYLISTS,\n    SPOTIFY,",
               "    PLAYLISTS,\n    DOWNLOADED,\n    SPOTIFY,",
