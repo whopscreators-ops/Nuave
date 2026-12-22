@@ -1,4 +1,4 @@
-name: Build YumaWave APKs
+name: Build Nuave APKs
 
 on:
   workflow_dispatch:
@@ -48,8 +48,8 @@ jobs:
           s = p.read_text(encoding="utf-8")
           if 'name="app_name"' not in s:
               raise SystemExit("Could not find the app_name resource; refusing to build an unrenamed app.")
-          s = s.replace(">Yuma<", ">YumaWave<")
-          s = s.replace(">Yuma Canary<", ">YumaWave Canary<")
+          s = s.replace(">Yuma<", ">Nuave<")
+          s = s.replace(">Yuma Canary<", ">Nuave Canary<")
           p.write_text(s, encoding="utf-8")
 
           app_build = Path("app/build.gradle.kts")
@@ -66,6 +66,82 @@ jobs:
               encoding="utf-8",
           )
 
+          def replace_once(path, old, new):
+              text = path.read_text(encoding="utf-8")
+              if text.count(old) != 1:
+                  raise SystemExit(f"Expected one matching source block in {path}; refusing an unsafe patch.")
+              path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+          replace_once(
+              Path("designsystem/src/main/kotlin/re/muwmix/yuma/constants/LibraryFilter.kt"),
+              "    PLAYLISTS,\n    SPOTIFY,",
+              "    PLAYLISTS,\n    DOWNLOADED,\n    SPOTIFY,",
+          )
+          replace_once(
+              Path("designsystem/src/main/res/values/strings.xml"),
+              '    <string name="playlists">Playlists</string>',
+              '    <string name="playlists">Playlists</string>\n    <string name="downloaded">Downloaded</string>',
+          )
+          replace_once(
+              Path("designsystem/src/main/kotlin/re/muwmix/yuma/ui/component/LibraryFilterChipBar.kt"),
+              "    LibraryFilter.PLAYLISTS -> re.muwmix.yuma.designsystem.R.string.playlists\n",
+              "    LibraryFilter.PLAYLISTS -> re.muwmix.yuma.designsystem.R.string.playlists\n"
+              "    LibraryFilter.DOWNLOADED -> re.muwmix.yuma.designsystem.R.string.downloaded\n",
+          )
+          replace_once(
+              Path("designsystem/src/main/kotlin/re/muwmix/yuma/ui/component/LibraryFilterChipBar.kt"),
+              "    LibraryFilter.PLAYLISTS -> re.muwmix.yuma.designsystem.R.drawable.queue_music\n",
+              "    LibraryFilter.PLAYLISTS -> re.muwmix.yuma.designsystem.R.drawable.queue_music\n"
+              "    LibraryFilter.DOWNLOADED -> null\n",
+          )
+          replace_once(
+              Path("app/src/main/kotlin/re/muwmix/yuma/ui/screens/settings/appearance/AppearanceMiscSection.kt"),
+              "                    listOf(\n"
+              "                        LibraryFilter.LIBRARY,\n"
+              "                        LibraryFilter.PLAYLISTS,\n"
+              "                        LibraryFilter.ALBUMS,\n"
+              "                        LibraryFilter.ARTISTS,\n"
+              "                    )",
+              "                    listOf(LibraryFilter.PLAYLISTS, LibraryFilter.DOWNLOADED)",
+          )
+          replace_once(
+              Path("app/src/main/kotlin/re/muwmix/yuma/ui/screens/settings/appearance/AppearanceMiscSection.kt"),
+              "                        LibraryFilter.PLAYLISTS -> stringResource(R.string.playlists)\n",
+              "                        LibraryFilter.PLAYLISTS -> stringResource(R.string.playlists)\n"
+              "                        LibraryFilter.DOWNLOADED -> stringResource(R.string.downloads)\n",
+          )
+
+          library_screen = Path("app/src/main/kotlin/re/muwmix/yuma/ui/screens/library/LibraryScreen.kt")
+          replace_once(
+              library_screen,
+              "import re.muwmix.yuma.ui.scaffold.BindHeaderScroll\n",
+              "import re.muwmix.yuma.ui.scaffold.BindHeaderScroll\n"
+              "import re.muwmix.yuma.ui.screens.downloads.DownloadLibraryScreen\n",
+          )
+          replace_once(
+              library_screen,
+              "            listOf(\n"
+              "                LibraryFilter.LIBRARY,\n"
+              "                LibraryFilter.PLAYLISTS,\n"
+              "                LibraryFilter.ARTISTS,\n"
+              "                LibraryFilter.ALBUMS,\n"
+              "            )",
+              "            listOf(LibraryFilter.PLAYLISTS, LibraryFilter.DOWNLOADED)",
+          )
+          replace_once(
+              library_screen,
+              "    val currentFilter = libraryFilters.getOrElse(pagerState.currentPage) { LibraryFilter.LIBRARY }",
+              "    val currentFilter = libraryFilters.getOrElse(pagerState.currentPage) { LibraryFilter.PLAYLISTS }",
+          )
+          replace_once(
+              library_screen,
+              "                    LibraryFilter.ARTISTS -> {",
+              "                    LibraryFilter.DOWNLOADED -> {\n"
+              "                        DownloadLibraryScreen(navController = navController)\n"
+              "                    }\n\n"
+              "                    LibraryFilter.ARTISTS -> {",
+          )
+
           patched = []
           for build_file in Path(".").rglob("*.gradle.kts"):
               build_text = build_file.read_text(encoding="utf-8")
@@ -78,7 +154,7 @@ jobs:
           if "app/build.gradle.kts" not in patched:
               raise SystemExit("Expected upstream app compileSdk = 37; refusing to build an unexpected source revision.")
           print(f"Using Android 36 compile SDK in: {', '.join(patched)}")
-          print("App display name set to YumaWave.")
+          print("App display name set to Nuave.")
           PY
 
       - name: Skip unsupported AAR SDK metadata checks
@@ -139,7 +215,7 @@ jobs:
       - name: Upload APK files
         uses: actions/upload-artifact@v4
         with:
-          name: YumaWave-APKs
+          name: Nuave-APKs
           path: |
             yuma/app/build/outputs/apk/gmsMobileUniversal/release/*.apk
             yuma/app/build/outputs/apk/fossMobileUniversal/release/*.apk
