@@ -35,7 +35,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
           yes | sdkmanager --licenses
 
       - name: Rename installed app to YumaWave
@@ -50,17 +50,6 @@ jobs:
           s = s.replace(">Yuma<", ">YumaWave<")
           s = s.replace(">Yuma Canary<", ">YumaWave Canary<")
           p.write_text(s, encoding="utf-8")
-
-          build = Path("app/build.gradle.kts")
-          build_text = build.read_text(encoding="utf-8")
-          build_text = build_text.replace("compileSdk = 37", "compileSdk = 36")
-          build_text = build_text.replace("targetSdk = 37", "targetSdk = 36")
-          build.write_text(build_text, encoding="utf-8")
-          properties = Path("gradle.properties")
-          properties_text = properties.read_text(encoding="utf-8")
-          properties_text += "\nandroid.suppressUnsupportedCompileSdk=36\n"
-          properties_text += "android.disableAarMetadataCheck=true\n"
-          properties.write_text(properties_text, encoding="utf-8")
           print("App display name set to YumaWave.")
           PY
 
