@@ -1,0 +1,81 @@
+name: Build YumaWave APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this build pack
+        uses: actions/checkout@v4
+
+      - name: Check out YumaPlayer source
+        uses: actions/checkout@v4
+        with:
+          repository: MuwMx/YumaPlayer
+          ref: main
+          path: yuma
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Rename installed app to YumaWave
+        working-directory: yuma
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/res/values/app_name.xml")
+          s = p.read_text(encoding="utf-8")
+          if 'name="app_name"' not in s:
+              raise SystemExit("Could not find the app_name resource; refusing to build an unrenamed app.")
+          s = s.replace(">Yuma<", ">YumaWave<")
+          s = s.replace(">Yuma Canary<", ">YumaWave Canary<")
+          p.write_text(s, encoding="utf-8")
+          print("App display name set to YumaWave.")
+          PY
+
+      - name: Verify built-in download and Audio Lab source exists
+        working-directory: yuma
+        run: |
+          test -f app/src/main/kotlin/re/muwmix/yuma/download/DownloadUtil.kt
+          test -f app/src/main/kotlin/re/muwmix/yuma/ui/screens/audiolab/AudioLabScreen.kt
+          test -f app/src/main/kotlin/re/muwmix/yuma/ui/screens/audiolab/AudioLabEqualizerScreen.kt
+
+      - name: Make Gradle wrapper executable
+        working-directory: yuma
+        run: chmod +x ./gradlew
+
+      - name: Build GMS APK
+        working-directory: yuma
+        run: ./gradlew --no-daemon assembleGmsMobileUniversalRelease
+
+      - name: Build FOSS APK
+        working-directory: yuma
+        run: ./gradlew --no-daemon assembleFossMobileUniversalRelease
+
+      - name: Upload APK files
+        uses: actions/upload-artifact@v4
+        with:
+          name: YumaWave-APKs
+          path: |
+            yuma/app/build/outputs/apk/gms/release/*.apk
+            yuma/app/build/outputs/apk/foss/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
