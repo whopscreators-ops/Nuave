@@ -73,7 +73,7 @@ jobs:
           cat > "$RUNNER_TEMP/skip-aar-metadata.gradle" <<'GRADLE'
           allprojects {
               tasks.configureEach {
-                  if (name.contains("AarMetadata")) {
+                  if (project.path == ":app" && name.contains("AarMetadata")) {
                       enabled = false
                   }
               }
